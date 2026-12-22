@@ -4,6 +4,19 @@
  <meta charset="UTF-8">
  <meta name="viewport" content="width=device-width, initial-scale=1.0">
  <title>EHNote v26.Jan.17.1530</title>
+
+ <!-- PWA 設定 -->
+ <meta name="theme-color" content="#121212">
+ <meta name="description" content="EHNote - Error History Note 錯題筆記與測驗複習工具">
+ <link rel="manifest" href="./manifest.json">
+ <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+ <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+ <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
+ <meta name="mobile-web-app-capable" content="yes">
+ <meta name="apple-mobile-web-app-capable" content="yes">
+ <meta name="apple-mobile-web-app-status-bar-style" content="black">
+ <meta name="apple-mobile-web-app-title" content="EHNote">
+
  <!-- Tailwind CSS -->
  <script src="https://cdn.tailwindcss.com"></script>
  <!-- FontAwesome -->
@@ -338,7 +351,7 @@
  </div>
  </div>
 
- <!-- Global Floating Tools (Moved outside reviewModal so they work in BOTH Edit & Review modals) -->
+ <!-- Global Floating Tools -->
  <div id="whiteboard" class="floating-window hidden" style="width: 400px; height: 300px; top: 50%; left: 50%; transform: translate(-50%, -50%);"><div class="window-header" onmousedown="dragStart(event, 'whiteboard')"><span class="text-sm font-bold text-gray-300"><i class="fa-solid fa-pen-nib mr-2"></i>小白板</span><div class="flex gap-2"><button type="button" onclick="clearWhiteboard()" class="text-xs text-gray-400 hover:text-white"><i class="fa-solid fa-eraser"></i></button><button type="button" onclick="toggleWhiteboard()" class="text-xs text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button></div></div><div class="relative flex-grow bg-[#1a1a1a] cursor-crosshair"><canvas id="wbCanvas" class="absolute inset-0 w-full h-full"></canvas></div><div class="bg-[#2a2a2a] p-2 flex justify-center gap-3"><div class="w-4 h-4 rounded-full bg-white cursor-pointer border border-gray-500" onclick="setPenColor('#ffffff')"></div><div class="w-4 h-4 rounded-full bg-red-500 cursor-pointer" onclick="setPenColor('#ef4444')"></div><div class="w-4 h-4 rounded-full bg-blue-500 cursor-pointer" onclick="setPenColor('#3b82f6')"></div><div class="w-4 h-4 rounded-full bg-yellow-500 cursor-pointer" onclick="setPenColor('#eab308')"></div></div></div>
  <div id="mathKeyboard" class="floating-window hidden" style="width: 340px; top: 50%; left: 50%; transform: translate(-50%, -50%);"><div class="window-header" onmousedown="dragStart(event, 'mathKeyboard')"><span class="text-sm font-bold text-gray-300"><i class="fa-solid fa-calculator mr-2"></i>數學符號</span><button type="button" onclick="toggleMathKeyboard()" class="text-xs text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button></div><div id="mathKeysContainer" class="p-2 grid grid-cols-6 gap-1 bg-[#1a1a1a]"></div></div>
 
@@ -936,6 +949,15 @@ document.getElementById('quizOptionsGrid').classList.add('hidden');
  function openFirstTimeModal() { document.getElementById('setupNameInput').value = userName; if(userAvatar) document.getElementById('setupAvatarPreview').src = userAvatar; if(cloudLink) document.getElementById('setupCloudLink').value = cloudLink; document.getElementById('firstTimeModal').classList.remove('hidden'); const sb = document.getElementById('sidebar'); if(sb.classList.contains('sidebar-open')) toggleSidebar(); }
  function openCloudLink() { if(cloudLink) window.open(cloudLink, '_blank'); else { showToast("請先設定雲端連結"); openFirstTimeModal(); } }
  function fireConfetti() { const c = document.getElementById('confetti-canvas'); c.style.display='block'; const x = c.getContext('2d'); c.width=window.innerWidth; c.height=window.innerHeight; const p = Array.from({length:100},()=>({x:c.width/2,y:c.height/2,vx:(Math.random()-.5)*15,vy:(Math.random()-.5)*15-5,c:`hsl(${Math.random()*360},100%,50%)`,l:100})); (function a(){x.clearRect(0,0,c.width,c.height);let f=false;p.forEach(k=>{if(k.l>0){f=true;k.x+=k.vx;k.y+=k.vy;k.vy+=.2;k.l--;x.fillStyle=k.c;x.fillRect(k.x,k.y,6,6)}});if(f)requestAnimationFrame(a);else c.style.display='none';})(); }
+
+ // --- PWA SERVICE WORKER ---
+ if ('serviceWorker' in navigator) {
+ window.addEventListener('load', () => {
+ navigator.serviceWorker.register('./sw.js').catch((err) => {
+ console.log('SW registration failed:', err);
+ });
+ });
+ }
  </script>
 </body>
 </html>
