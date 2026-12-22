@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ehnote-v1';
+const CACHE_NAME = 'ehnote-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -7,7 +7,22 @@ const CORE_ASSETS = [
   './icon-512.png'
 ];
 
-// 安裝時先快取本機核心檔案（避免把外部 CDN 放進 addAll 導致整包安裝失敗）
+// 排除 Firebase、Google 登入與 SDK 網域，避免干擾認證與即時資料
+function shouldBypassCache(reqUrl) {
+  try {
+    const url = new URL(reqUrl);
+    if (url.pathname.startsWith('/__/auth')) return true;
+    const host = url.hostname;
+    if (host === 'accounts.google.com') return true;
+    if (host === 'www.gstatic.com') return true;
+    if (host.includes('firebase')) return true;
+    if (host.endsWith('googleapis.com') && host !== 'fonts.googleapis.com') return true;
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
@@ -16,7 +31,6 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// 啟用時清除舊版快取
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
@@ -31,10 +45,10 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// 攔截請求：HTML 採網路優先，靜態資源採快取優先
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || !req.url.startsWith('http')) return;
+  if (shouldBypassCache(req.url)) return;
 
   if (req.mode === 'navigate' || req.headers.get('accept')?.includes('text/html')) {
     event.respondWith(
