@@ -435,9 +435,14 @@
 
  <script>
  // --- GLOBAL UTILS ---
- function escapeHtml(str) {
- return String(str ?? '').replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>').replace(/"/g, '"').replace(/'/g, ''');
- }
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&' + 'amp;')
+    .replace(/</g, '&' + 'lt;')
+    .replace(/>/g, '&' + 'gt;')
+    .replace(/"/g, '&' + 'quot;')
+    .replace(/'/g, '&' + '#39;');
+}
  function toggleSidebar() { const sb = document.getElementById('sidebar'); const ol = document.getElementById('overlay'); if(sb.classList.contains('sidebar-closed')) { sb.classList.remove('sidebar-closed'); sb.classList.add('sidebar-open'); ol.classList.remove('hidden'); setTimeout(()=>ol.classList.remove('opacity-0'),10); } else { sb.classList.add('sidebar-closed'); sb.classList.remove('sidebar-open'); ol.classList.add('opacity-0'); setTimeout(()=>ol.classList.add('hidden'),300); } }
  function openAuthModal() { document.getElementById('authErrorMsg').classList.add('hidden'); document.getElementById('authModal').classList.remove('hidden'); const sb = document.getElementById('sidebar'); if(sb.classList.contains('sidebar-open')) toggleSidebar(); }
  function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
