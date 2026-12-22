@@ -3,7 +3,7 @@
 <head>
  <meta charset="UTF-8">
  <meta name="viewport" content="width=device-width, initial-scale=1.0">
- <title>EHNote v26.Jan.17.1530</title>
+ <title>EHNote v26.Dec.22</title>
 
  <!-- PWA 設定 -->
  <meta name="theme-color" content="#121212">
@@ -23,8 +23,8 @@
  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
  <!-- Google Fonts -->
  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
- 
-<style>
+
+ <style>
  body { font-family: 'Nunito', 'Noto Sans TC', sans-serif; background-color: #121212; color: #e0e0e0; overflow-x: hidden; }
  ::-webkit-scrollbar { width: 8px; }
  ::-webkit-scrollbar-track { background: #1e1e1e; }
@@ -35,16 +35,16 @@
  #sidebar { transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); z-index: 50; }
  .sidebar-open { transform: translateX(0) !important; }
  .sidebar-closed { transform: translateX(-100%); }
- 
-/* Metro Tile */
+
+ /* Metro Tile */
  .metro-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; padding-bottom: 80px; }
  .metro-tile { position: relative; height: 220px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; overflow: hidden; border-radius: 24px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.3); background: #242424; border: 1px solid rgba(255,255,255,0.05); }
  .metro-tile:hover { transform: translateY(-5px) scale(1.02); box-shadow: 0 15px 25px -5px rgba(0,0,0,0.4); z-index: 10; }
  .metro-tile-bg-img { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0.2; transition: opacity 0.3s; z-index: 0; filter: grayscale(20%); }
  .metro-tile:hover .metro-tile-bg-img { opacity: 0.1; filter: grayscale(0%); }
  .question-text { font-size: 1.4rem; font-weight: 600; line-height: 1.4; flex-grow: 1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; z-index: 2; margin-top: 10px; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
- 
-/* Floating Tools */
+
+ /* Floating Tools */
  .floating-window { position: fixed; background: #1e1e1e; border: 1px solid #444; border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.8); display: flex; flex-direction: column; overflow: hidden; z-index: 2000; resize: both; min-width: 300px; min-height: 200px; }
  .floating-window.hidden { display: none !important; }
  .window-header { background: #2a2a2a; padding: 8px 12px; cursor: move; display: flex; justify-content: space-between; align-items: center; user-select: none; border-bottom: 1px solid #333; }
@@ -88,11 +88,11 @@
  <!-- User Profile & Gamification Header -->
  <div class="p-6 bg-gradient-to-b from-[#2a2a2a] to-[#1e1e1e] border-b border-[#333]">
  <div class="flex items-center gap-4 mb-4">
- <div class="relative w-16 h-16 group cursor-pointer" onclick="document.getElementById('avatarInput').click()">
+ <div class="relative w-16 h-16 group cursor-pointer shrink-0" onclick="document.getElementById('avatarInput').click()">
  <img id="sidebarAvatar" src="" class="w-full h-full rounded-full object-cover border-2 border-purple-500 shadow-lg">
  <div class="absolute -bottom-1 -right-1 bg-purple-600 text-white text-[10px] px-2 py-0.5 rounded-full font-bold border border-[#1e1e1e]" id="levelBadge">LV.1</div>
  </div>
- <div class="flex-1">
+ <div class="flex-1 min-w-0">
  <h2 class="text-lg font-bold text-white truncate" id="sidebarUserName">User</h2>
  <div class="text-xs text-gray-400 mb-1 flex justify-between">
  <span>XP</span> <span id="xpText">0 / 100</span>
@@ -102,13 +102,36 @@
  </div>
  </div>
  </div>
- 
-<!-- Daily Tasks Mini View -->
+
+ <!-- Firebase Cloud Sync Card -->
+ <div id="cloudSyncCard" class="mt-3 p-3 rounded-xl bg-[#1a1a1a] border border-[#333]">
+ <div class="flex items-center justify-between gap-2 mb-1">
+ <div class="flex items-center gap-2 min-w-0">
+ <span id="syncStatusDot" class="w-2.5 h-2.5 rounded-full bg-gray-500 shrink-0"></span>
+ <span id="syncStatusText" class="text-xs font-bold text-gray-300 truncate">本機模式（未登入）</span>
+ </div>
+ <i class="fa-solid fa-cloud text-xs text-blue-400 shrink-0"></i>
+ </div>
+ <div id="syncUserEmail" class="text-[11px] text-gray-500 truncate mb-2 hidden"></div>
+ <div id="syncLoggedOutActions">
+ <button type="button" onclick="openAuthModal()" class="w-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold py-2 rounded-lg transition flex items-center justify-center gap-2">
+ <i class="fa-solid fa-right-to-bracket"></i> 登入啟用雲端同步
+ </button>
+ </div>
+ <div id="syncLoggedInActions" class="hidden flex gap-2">
+ <button type="button" onclick="window.ehSync?.syncNow()" class="flex-1 bg-[#2a2a2a] hover:bg-[#383838] text-blue-300 text-xs font-bold py-1.5 rounded-lg transition border border-[#333]">
+ <i class="fa-solid fa-rotate mr-1"></i> 立即同步
+ </button>
+ <button type="button" onclick="window.ehSync?.logout()" class="px-3 bg-[#2a2a2a] hover:bg-red-900/40 text-gray-300 hover:text-red-300 text-xs font-bold py-1.5 rounded-lg transition border border-[#333]">
+ 登出
+ </button>
+ </div>
+ </div>
+
+ <!-- Daily Tasks Mini View -->
  <div class="mt-4">
  <h3 class="text-xs font-bold text-gray-500 uppercase mb-2">今日挑戰 (Hard)</h3>
- <div id="miniTaskList" class="space-y-2">
- <!-- JS Generated -->
- </div>
+ <div id="miniTaskList" class="space-y-2"></div>
  </div>
  </div>
 
@@ -120,15 +143,12 @@
  <div>
  <h3 class="text-xs font-bold text-gray-500 uppercase tracking-widest px-2 mb-3">系統功能</h3>
  <nav class="space-y-2">
- <!-- Cloud Arrow update link -->
  <a href="https://drive.google.com/drive/folders/1yZK1adtg8Qw9g4eOIKZ-iclH10xzTIMa?usp=sharing" target="_blank" class="w-full flex items-center gap-4 px-4 py-3 text-white bg-green-900/30 hover:bg-green-800/50 rounded-xl transition text-left text-sm border border-green-900/50">
  <i class="fa-solid fa-cloud-arrow-down w-4 text-green-400"></i> 檢查更新
  </a>
- 
-<button onclick="openCloudLink()" class="w-full flex items-center gap-4 px-4 py-3 text-gray-300 hover:bg-[#2a2a2a] rounded-xl transition text-left text-sm">
+ <button onclick="openCloudLink()" class="w-full flex items-center gap-4 px-4 py-3 text-gray-300 hover:bg-[#2a2a2a] rounded-xl transition text-left text-sm">
  <i class="fa-solid fa-cloud w-4 text-blue-400"></i> 雲端紀錄
  </button>
-
  <button onclick="document.getElementById('jsonInput').click()" class="w-full flex items-center gap-4 px-4 py-3 text-gray-300 hover:bg-[#2a2a2a] rounded-xl transition text-left text-sm"><i class="fa-solid fa-file-import w-4"></i> 匯入 JSON</button>
  <button onclick="exportJson()" class="w-full flex items-center gap-4 px-4 py-3 text-gray-300 hover:bg-[#2a2a2a] rounded-xl transition text-left text-sm"><i class="fa-solid fa-file-export w-4"></i> 備份 JSON</button>
  <button onclick="exportToWord()" class="w-full flex items-center gap-4 px-4 py-3 text-gray-300 hover:bg-[#2a2a2a] rounded-xl transition text-left text-sm"><i class="fa-solid fa-file-word w-4"></i> 匯出 Word</button>
@@ -203,10 +223,10 @@
  <div>
  <label class="block text-xs text-gray-400 font-bold uppercase mb-2">練習題數</label>
  <div class="grid grid-cols-4 gap-2">
- <button onclick="selectQuizCount(5)" class="quiz-count-btn bg-[#333] hover:bg-[#444] text-gray-300 py-2 rounded-lg font-bold border border-transparent focus:border-green-500 focus:text-green-500 active" data-val="5">5</button>
- <button onclick="selectQuizCount(10)" class="quiz-count-btn bg-[#333] hover:bg-[#444] text-gray-300 py-2 rounded-lg font-bold border border-transparent focus:border-green-500 focus:text-green-500" data-val="10">10</button>
- <button onclick="selectQuizCount(20)" class="quiz-count-btn bg-[#333] hover:bg-[#444] text-gray-300 py-2 rounded-lg font-bold border border-transparent focus:border-green-500 focus:text-green-500" data-val="20">20</button>
- <button onclick="selectQuizCount('all')" class="quiz-count-btn bg-[#333] hover:bg-[#444] text-gray-300 py-2 rounded-lg font-bold border border-transparent focus:border-green-500 focus:text-green-500" data-val="all">All</button>
+ <button onclick="selectQuizCount(5, this)" class="quiz-count-btn bg-[#333] hover:bg-[#444] text-gray-300 py-2 rounded-lg font-bold border border-transparent focus:border-green-500 focus:text-green-500 active" data-val="5">5</button>
+ <button onclick="selectQuizCount(10, this)" class="quiz-count-btn bg-[#333] hover:bg-[#444] text-gray-300 py-2 rounded-lg font-bold border border-transparent focus:border-green-500 focus:text-green-500" data-val="10">10</button>
+ <button onclick="selectQuizCount(20, this)" class="quiz-count-btn bg-[#333] hover:bg-[#444] text-gray-300 py-2 rounded-lg font-bold border border-transparent focus:border-green-500 focus:text-green-500" data-val="20">20</button>
+ <button onclick="selectQuizCount('all', this)" class="quiz-count-btn bg-[#333] hover:bg-[#444] text-gray-300 py-2 rounded-lg font-bold border border-transparent focus:border-green-500 focus:text-green-500" data-val="all">All</button>
  </div>
  </div>
  <div>
@@ -241,11 +261,11 @@
  </div>
  <button onclick="closeEditModal()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
  </div>
- 
-<div class="p-6 space-y-5 overflow-y-auto custom-scrollbar">
+
+ <div class="p-6 space-y-5 overflow-y-auto custom-scrollbar">
  <input type="hidden" id="editIdInput">
- 
-<div class="grid grid-cols-2 gap-4">
+
+ <div class="grid grid-cols-2 gap-4">
  <div>
  <label class="block text-xs text-gray-400 font-bold uppercase mb-2 ml-1">題型</label>
  <select id="editTypeInput" onchange="toggleTypeFields()" class="w-full bg-[#1a1a1a] border border-[#333] text-white px-4 py-3 rounded-xl outline-none"><option value="choice">選擇題</option><option value="fill">填充題</option><option value="essay">應用題</option></select>
@@ -277,8 +297,8 @@
 
  <div><label class="block text-xs text-gray-400 font-bold uppercase mb-2 ml-1">題目</label><textarea id="editQuestionInput" rows="2" class="w-full bg-[#1a1a1a] border border-[#333] text-white px-4 py-3 rounded-xl outline-none text-lg font-medium"></textarea></div>
  <div><label for="editAnswerInput" class="block text-xs text-gray-400 font-bold uppercase mb-2 ml-1">正確答案</label><textarea id="editAnswerInput" rows="1" class="w-full bg-[#1a1a1a] border border-[#333] text-white px-4 py-3 rounded-xl outline-none transition resize-none"></textarea></div>
- 
-<div>
+
+ <div>
  <label class="block text-xs text-gray-400 font-bold uppercase mb-2 ml-1 text-red-400"><i class="fa-solid fa-triangle-exclamation mr-1"></i> 錯誤原因 / 筆記</label>
  <textarea id="editErrorReasonInput" rows="2" class="w-full bg-[#1a1a1a] border border-red-900/30 text-white px-4 py-3 rounded-xl outline-none text-sm placeholder-gray-600" placeholder="為什麼會錯？(例如：計算粗心、文法規則忘記...)"></textarea>
  </div>
@@ -289,7 +309,6 @@
  <div id="answerImagesPreviewArea" class="grid grid-cols-4 gap-2 mt-3 empty:hidden"></div>
  </div>
 
- <!-- REPLACED COMMA-TEXTAREA WITH INDIVIDUAL INPUTS -->
  <div id="wrongOptionsField" class="space-y-2">
  <label class="block text-xs text-gray-400 font-bold uppercase mb-1 ml-1">錯誤選項 (作為混淆選項)</label>
  <div class="grid grid-cols-1 gap-2">
@@ -320,8 +339,8 @@
  <div class="absolute top-6 left-6 flex gap-2"><span id="quizCategoryTag" class="text-xs font-bold text-gray-500 uppercase tracking-widest bg-[#1a1a1a] px-3 py-1 rounded-full border border-[#333]">CAT</span><span id="quizTypeTag" class="text-xs font-bold text-blue-400 uppercase tracking-widest bg-[#1a1a1a] px-3 py-1 rounded-full border border-blue-900/30">TYPE</span></div>
  <div id="quizImageContainer" class="hidden mb-8 h-48 w-full flex justify-center"></div>
  <h1 class="text-2xl md:text-4xl font-bold mb-10 leading-snug text-white" id="quizQuestion">Question</h1>
- 
-<div id="quizInputArea" class="w-full">
+
+ <div id="quizInputArea" class="w-full">
  <div id="quizOptionsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full hidden"></div>
  <div id="quizTextInput" class="hidden w-full max-w-md mx-auto"><input type="text" id="quizAnswerField" class="w-full bg-[#1a1a1a] border border-[#444] text-white px-4 py-3 rounded-xl text-center text-lg outline-none mb-4" placeholder="請輸入答案..."><button onclick="checkTextAnswer()" class="bg-blue-600 hover:bg-blue-500 text-white px-8 py-2 rounded-xl font-bold">送出</button></div>
  <div id="quizEssayControls" class="hidden w-full">
@@ -364,15 +383,48 @@
  <div class="relative w-28 h-28 mx-auto mb-6 group cursor-pointer" onclick="document.getElementById('setupAvatarInput').click()"><img id="setupAvatarPreview" src="https://ui-avatars.com/api/?name=User&background=3b82f6&color=fff" class="w-full h-full rounded-full object-cover border-4 border-[#333] shadow-xl"><div class="absolute inset-0 bg-black/40 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"><i class="fa-solid fa-camera text-white text-2xl"></i></div></div>
  <input type="file" id="setupAvatarInput" accept="image/*" class="hidden" onchange="handleAvatarUpload(this, 'setup')">
  <h2 class="text-2xl font-bold text-white mb-2">個人檔案</h2>
- <input type="text" id="setupNameInput" class="w-full bg-[#1a1a1a] border border-[#333] text-white px-4 py-3 text-center rounded-xl outline-none mb-6 font-bold text-lg" placeholder="您的名字">
- <!-- Cloud Link Input -->
- <div class="mb-6 text-left">
+ <input type="text" id="setupNameInput" class="w-full bg-[#1a1a1a] border border-[#333] text-white px-4 py-3 text-center rounded-xl outline-none mb-4 font-bold text-lg" placeholder="您的名字">
+ <div class="mb-4 text-left">
  <label class="block text-xs text-gray-500 font-bold uppercase mb-1 ml-1">雲端備份連結 (Google Drive/Notion)</label>
  <input type="text" id="setupCloudLink" class="w-full bg-[#1a1a1a] border border-[#333] text-white px-4 py-2 rounded-xl text-sm focus:border-blue-500 outline-none" placeholder="https://...">
  </div>
- <button onclick="saveUserSetup()" class="w-full bg-blue-600 hover:bg-blue-500 text-white py-3 rounded-xl font-bold transition shadow-lg">儲存設定</button>
- <div class="flex gap-4 mt-6 justify-center border-t border-[#333] pt-4"><button onclick="exportSettings()" class="text-gray-400 hover:text-white text-sm flex items-center gap-1 transition"><i class="fa-solid fa-download"></i> 匯出完整備份 (含設定與題目)</button><span class="text-gray-600">|</span><button onclick="document.getElementById('settingsInput').click()" class="text-gray-400 hover:text-white text-sm flex items-center gap-1 transition"><i class="fa-solid fa-upload"></i> 匯入設定</button></div>
+ <button onclick="saveUserSetup()" class="w-full bg-blue-600 hover:bg-blue-500 text-white py-3 rounded-xl font-bold transition shadow-lg mb-3">儲存設定</button>
+ <button type="button" onclick="openAuthModal()" class="w-full bg-[#1a1a1a] hover:bg-[#333] border border-[#444] text-blue-300 py-2.5 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2">
+ <i class="fa-solid fa-cloud"></i> 連結 Firebase 雲端帳號
+ </button>
+ <div class="flex gap-4 mt-5 justify-center border-t border-[#333] pt-4"><button onclick="exportSettings()" class="text-gray-400 hover:text-white text-sm flex items-center gap-1 transition"><i class="fa-solid fa-download"></i> 匯出完整備份</button><span class="text-gray-600">|</span><button onclick="document.getElementById('settingsInput').click()" class="text-gray-400 hover:text-white text-sm flex items-center gap-1 transition"><i class="fa-solid fa-upload"></i> 匯入設定</button></div>
  <input type="file" id="settingsInput" accept=".json" class="hidden" onchange="handleSettingsImport(this)">
+ </div>
+ </div>
+
+ <!-- 6. Firebase Auth Modal -->
+ <div id="authModal" class="hidden fixed inset-0 bg-black/80 z-[160] flex items-center justify-center p-4 backdrop-blur-sm">
+ <div class="bg-[#242424] w-full max-w-sm p-6 rounded-3xl shadow-2xl border border-[#333]">
+ <div class="flex justify-between items-center mb-4">
+ <h3 class="text-xl font-bold text-white flex items-center gap-2"><i class="fa-solid fa-cloud text-blue-400"></i> 雲端同步登入</h3>
+ <button type="button" onclick="closeAuthModal()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+ </div>
+ <p class="text-xs text-gray-400 mb-4 leading-relaxed">登入後會自動將本機錯題、熟悉度、經驗值與設定合併並同步到 Firebase 雲端。</p>
+
+ <button type="button" onclick="window.ehSync?.loginWithGoogle()" class="w-full bg-white hover:bg-gray-100 text-gray-900 py-3 rounded-xl font-bold transition flex items-center justify-center gap-2 mb-4 shadow">
+ <i class="fa-brands fa-google text-red-500"></i> 使用 Google 帳號登入
+ </button>
+
+ <div class="flex items-center gap-3 mb-4">
+ <div class="flex-1 h-px bg-[#333]"></div>
+ <span class="text-[11px] text-gray-500">或使用 Email 登入 / 註冊</span>
+ <div class="flex-1 h-px bg-[#333]"></div>
+ </div>
+
+ <div class="space-y-3">
+ <input type="email" id="authEmail" class="w-full bg-[#1a1a1a] border border-[#333] text-white px-4 py-2.5 rounded-xl text-sm outline-none focus:border-blue-500" placeholder="Email 電子郵件">
+ <input type="password" id="authPassword" class="w-full bg-[#1a1a1a] border border-[#333] text-white px-4 py-2.5 rounded-xl text-sm outline-none focus:border-blue-500" placeholder="密碼（註冊至少 6 碼）">
+ <div id="authErrorMsg" class="hidden text-xs text-red-400 bg-red-950/50 border border-red-900/50 rounded-lg p-2.5"></div>
+ <div class="grid grid-cols-2 gap-2 pt-1">
+ <button type="button" onclick="window.ehSync?.loginWithEmail()" class="bg-blue-600 hover:bg-blue-500 text-white py-2.5 rounded-xl text-sm font-bold transition">登入</button>
+ <button type="button" onclick="window.ehSync?.registerWithEmail()" class="bg-[#333] hover:bg-[#444] text-white py-2.5 rounded-xl text-sm font-bold transition">註冊新帳號</button>
+ </div>
+ </div>
  </div>
  </div>
 
@@ -383,12 +435,28 @@
 
  <script>
  // --- GLOBAL UTILS ---
+ function escapeHtml(str) {
+ return String(str ?? '').replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>').replace(/"/g, '"').replace(/'/g, ''');
+ }
  function toggleSidebar() { const sb = document.getElementById('sidebar'); const ol = document.getElementById('overlay'); if(sb.classList.contains('sidebar-closed')) { sb.classList.remove('sidebar-closed'); sb.classList.add('sidebar-open'); ol.classList.remove('hidden'); setTimeout(()=>ol.classList.remove('opacity-0'),10); } else { sb.classList.add('sidebar-closed'); sb.classList.remove('sidebar-open'); ol.classList.add('opacity-0'); setTimeout(()=>ol.classList.add('hidden'),300); } }
+ function openAuthModal() { document.getElementById('authErrorMsg').classList.add('hidden'); document.getElementById('authModal').classList.remove('hidden'); const sb = document.getElementById('sidebar'); if(sb.classList.contains('sidebar-open')) toggleSidebar(); }
+ function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
  function updateSidebarCategories() {
- const list = document.getElementById('categoryList'); const cats = [...new Set(mistakes.map(m => m.category || "未分類"))].sort();
- let html = `<button onclick="setFilter('all')" class="w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg transition ${currentFilter==='all'?'bg-[#333] text-white font-bold border-l-4 border-blue-500':'text-gray-400 hover:text-white hover:bg-[#2a2a2a]'}"><span>全部</span><span class="text-xs bg-black/30 px-2 py-0.5 rounded-full">${mistakes.length}</span></button>`;
- cats.forEach(c => { const count = mistakes.filter(m => (m.category||"未分類") === c).length; html += `<button onclick="setFilter('${c}')" class="w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg transition ${currentFilter===c?'bg-[#333] text-white font-bold border-l-4 border-blue-500':'text-gray-400 hover:text-white hover:bg-[#2a2a2a]'}"><span class="truncate">${c}</span><span class="text-xs bg-black/30 px-2 py-0.5 rounded-full">${count}</span></button>`; });
- list.innerHTML = html;
+ const list = document.getElementById('categoryList');
+ const cats = [...new Set(mistakes.map(m => m.category || "未分類"))].sort();
+ list.innerHTML = '';
+ const addBtn = (label, filterVal, count) => {
+ const btn = document.createElement('button');
+ btn.className = `w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg transition ${currentFilter===filterVal?'bg-[#333] text-white font-bold border-l-4 border-blue-500':'text-gray-400 hover:text-white hover:bg-[#2a2a2a]'}`;
+ btn.innerHTML = `<span class="truncate">${escapeHtml(label)}</span><span class="text-xs bg-black/30 px-2 py-0.5 rounded-full">${count}</span>`;
+ btn.onclick = () => setFilter(filterVal);
+ list.appendChild(btn);
+ };
+ addBtn('全部', 'all', mistakes.length);
+ cats.forEach(c => {
+ const count = mistakes.filter(m => (m.category||"未分類") === c).length;
+ addBtn(c, c, count);
+ });
  }
  function setFilter(c) { currentFilter=c; renderGrid(); updateSidebarCategories(); if(window.innerWidth<1024) toggleSidebar(); }
 
@@ -396,19 +464,21 @@
  let mistakes = JSON.parse(localStorage.getItem('vb_mistakes')) || [];
  mistakes = mistakes.map(m => ({
  id: m.id, type: m.type || 'choice', title: m.word || m.title, answer: m.meaning || m.answer,
- options: m.options || [], category: m.category || '未分類', 
-questionImages: m.questionImages || (m.image ? [m.image] : []), 
-answerImages: m.answerImages || [],
- familiarity: m.familiarity || 0, errorReason: m.errorReason || "", importance: m.importance || 3
+ options: m.options || [], category: m.category || '未分類',
+ questionImages: m.questionImages || (m.image ? [m.image] : []),
+ answerImages: m.answerImages || [],
+ familiarity: m.familiarity || 0, errorReason: m.errorReason || "", importance: m.importance || 3,
+ updatedAt: Number(m.updatedAt) || 0
  }));
- 
-let userStats = JSON.parse(localStorage.getItem('vb_stats')) || { xp: 0, level: 1, dailyTasks: [], lastLogin: null };
+
+ let userStats = JSON.parse(localStorage.getItem('vb_stats')) || { xp: 0, level: 1, dailyTasks: [], lastLogin: null, updatedAt: 0 };
  let userName = localStorage.getItem('vb_username') || "Guest";
  let userAvatar = localStorage.getItem('vb_user_avatar') || "";
  let cloudLink = localStorage.getItem('vb_cloud_link') || "";
+ let profileUpdatedAt = Number(localStorage.getItem('vb_profile_updated_at')) || 0;
  let currentFilter = 'all';
  let searchQuery = '';
-let quizQueue = []; let currentQIndex = 0; let currentQ = null;
+ let quizQueue = []; let currentQIndex = 0; let currentQ = null;
  let tempAnswerImages = []; let tempQuestionImages = []; let editingId = null;
  let isDrawing = false; let wbCtx = null; let penColor = '#ffffff';
  let lastFocusedInput = null; let currentDetailId = null;
@@ -418,6 +488,80 @@ let quizQueue = []; let currentQIndex = 0; let currentQ = null;
  const tileColors = ['linear-gradient(135deg, #FF6B6B 0%, #EE5D6C 100%)', 'linear-gradient(135deg, #4FACFE 0%, #00F2FE 100%)', 'linear-gradient(135deg, #43E97B 0%, #38F9D7 100%)', 'linear-gradient(135deg, #FA709A 0%, #FEE140 100%)', 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)'];
  const audioCorrect = new Audio('https://assets.mixkit.co/sfx/preview/mixkit-correct-answer-tone-2870.mp3');
  const audioWrong = new Audio('https://assets.mixkit.co/sfx/preview/mixkit-wrong-answer-fail-notification-946.mp3');
+
+ // Bridge object for Firebase module script
+ window.EHNoteApp = {
+ getState: () => ({
+ mistakes,
+ userStats,
+ userName,
+ userAvatar,
+ cloudLink,
+ profileUpdatedAt
+ }),
+ applySyncedState: (next) => {
+ if (Array.isArray(next.mistakes)) {
+ mistakes = next.mistakes;
+ localStorage.setItem('vb_mistakes', JSON.stringify(mistakes));
+ }
+ if (next.userStats) {
+ userStats = next.userStats;
+ localStorage.setItem('vb_stats', JSON.stringify(userStats));
+ }
+ if (typeof next.userName === 'string' && next.userName) {
+ userName = next.userName;
+ localStorage.setItem('vb_username', userName);
+ }
+ if (typeof next.userAvatar === 'string') {
+ userAvatar = next.userAvatar;
+ localStorage.setItem('vb_user_avatar', userAvatar);
+ }
+ if (typeof next.cloudLink === 'string') {
+ cloudLink = next.cloudLink;
+ localStorage.setItem('vb_cloud_link', cloudLink);
+ }
+ if (typeof next.profileUpdatedAt === 'number') {
+ profileUpdatedAt = next.profileUpdatedAt;
+ localStorage.setItem('vb_profile_updated_at', String(profileUpdatedAt));
+ }
+ localStorage.setItem('vb_setup_complete', 'true');
+ updateUserUI();
+ renderGrid();
+ updateSidebarCategories();
+ },
+ setSyncUI: ({ status, text, email }) => {
+ const dot = document.getElementById('syncStatusDot');
+ const txt = document.getElementById('syncStatusText');
+ const emailEl = document.getElementById('syncUserEmail');
+ const outBox = document.getElementById('syncLoggedOutActions');
+ const inBox = document.getElementById('syncLoggedInActions');
+ if (!dot || !txt) return;
+ txt.innerText = text || '';
+ dot.className = 'w-2.5 h-2.5 rounded-full shrink-0 ' + (
+ status === 'synced' ? 'bg-green-500' :
+ status === 'syncing' ? 'bg-yellow-400 animate-pulse' :
+ status === 'error' ? 'bg-red-500' : 'bg-gray-500'
+ );
+ if (email) {
+ emailEl.innerText = email;
+ emailEl.classList.remove('hidden');
+ outBox.classList.add('hidden');
+ inBox.classList.remove('hidden');
+ } else {
+ emailEl.classList.add('hidden');
+ outBox.classList.remove('hidden');
+ inBox.classList.add('hidden');
+ }
+ },
+ showToast: (msg) => showToast(msg),
+ showAuthError: (msg) => {
+ const el = document.getElementById('authErrorMsg');
+ if (!el) return;
+ if (msg) { el.innerText = msg; el.classList.remove('hidden'); }
+ else el.classList.add('hidden');
+ },
+ closeAuthModal: () => closeAuthModal()
+ };
 
  document.addEventListener('DOMContentLoaded', () => {
  if (!localStorage.getItem('vb_setup_complete')) openFirstTimeModal();
@@ -445,9 +589,7 @@ let quizQueue = []; let currentQIndex = 0; let currentQ = null;
  document.getElementById('searchClearMobile')?.classList.toggle('hidden', !hasText);
  renderGrid();
  }
- function clearSearch() {
- handleSearch('');
- }
+ function clearSearch() { handleSearch(''); }
 
  // --- GAMIFICATION ---
  function checkDailyTasks() {
@@ -479,16 +621,20 @@ let quizQueue = []; let currentQIndex = 0; let currentQ = null;
  if (userStats.xp >= xpNeeded) { userStats.xp -= xpNeeded; userStats.level++; showToast(`升級啦！等級 ${userStats.level}`); fireConfetti(); }
  saveStats(); updateGamificationUI();
  }
- function saveStats() { localStorage.setItem('vb_stats', JSON.stringify(userStats)); }
+ function saveStats() {
+ userStats.updatedAt = Date.now();
+ localStorage.setItem('vb_stats', JSON.stringify(userStats));
+ window.ehSync?.saveProfile();
+ }
  function updateGamificationUI() {
  document.getElementById('levelBadge').innerText = `LV.${userStats.level}`;
  const xpNeeded = userStats.level * 150;
  document.getElementById('xpText').innerText = `${userStats.xp} / ${xpNeeded}`;
- document.getElementById('sidebarXpBar').style.width = `${(userStats.xp / xpNeeded) * 100}%`;
+ document.getElementById('sidebarXpBar').style.width = `${Math.min(100, (userStats.xp / xpNeeded) * 100)}%`;
  const taskList = document.getElementById('miniTaskList'); taskList.innerHTML = '';
- userStats.dailyTasks.forEach(t => {
+ (userStats.dailyTasks || []).forEach(t => {
  const icon = t.completed ? '<i class="fa-solid fa-check-circle text-green-500"></i>' : '<i class="fa-regular fa-circle text-gray-500"></i>';
- taskList.innerHTML += `<div class="daily-task ${t.completed?'completed':''} text-xs text-gray-300"><span>${icon} ${t.desc}</span><span>${t.current}/${t.target}</span></div>`;
+ taskList.innerHTML += `<div class="daily-task ${t.completed?'completed':''} text-xs text-gray-300"><span>${icon} ${escapeHtml(t.desc)}</span><span>${t.current}/${t.target}</span></div>`;
  });
  }
 
@@ -502,25 +648,24 @@ let quizQueue = []; let currentQIndex = 0; let currentQ = null;
  if(defaultBtn) defaultBtn.classList.add('bg-green-600', 'text-white');
  document.getElementById('quizSetupModal').classList.remove('hidden');
  }
- function selectQuizCount(val) {
+ function selectQuizCount(val, el) {
  quizSettings.count = val;
  document.querySelectorAll('.quiz-count-btn').forEach(b => { b.classList.remove('bg-green-600', 'text-white'); b.classList.add('bg-[#333]', 'text-gray-300'); });
- event.target.classList.remove('bg-[#333]', 'text-gray-300'); event.target.classList.add('bg-green-600', 'text-white');
+ const target = el || window.event?.target;
+ if (target) { target.classList.remove('bg-[#333]', 'text-gray-300'); target.classList.add('bg-green-600', 'text-white'); }
  }
- 
-function startReviewConfirmed(mode) {
+
+ function startReviewConfirmed(mode) {
  quizSettings.order = document.getElementById('quizOrder').value;
  document.getElementById('quizSetupModal').classList.add('hidden');
- 
-const pool = currentFilter === 'all' ? mistakes : mistakes.filter(m => m.category === currentFilter);
+ const pool = currentFilter === 'all' ? mistakes : mistakes.filter(m => m.category === currentFilter);
  let sortedPool = [...pool];
  if (quizSettings.order === 'unfamiliar') sortedPool.sort((a, b) => a.familiarity - b.familiarity);
  else if (quizSettings.order === 'latest') sortedPool.sort((a, b) => b.id - a.id);
  else sortedPool.sort(() => Math.random() - 0.5);
-
  if (quizSettings.count !== 'all') sortedPool = sortedPool.slice(0, parseInt(quizSettings.count));
- 
-if (mode === 'interactive') {
+
+ if (mode === 'interactive') {
  if (quizSettings.order !== 'latest') sortedPool.sort(() => Math.random() - 0.5);
  quizQueue = sortedPool; currentQIndex = 0;
  document.getElementById('reviewModal').classList.remove('hidden'); loadQ();
@@ -532,10 +677,9 @@ if (mode === 'interactive') {
  function generateExamPaper(questions) {
  const name = prompt("請輸入試卷檔名:", "EHNote_Exam");
  if (!name) return;
-
  let docContent = `
  <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
- <head><meta charset='utf-8'><title>${name}</title>
+ <head><meta charset='utf-8'><title>${escapeHtml(name)}</title>
  <style>
  body { font-family: 'Microsoft JhengHei', sans-serif; }
  .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid black; padding-bottom: 10px; }
@@ -545,29 +689,26 @@ if (mode === 'interactive') {
  .answer-key { page-break-before: always; }
  </style>
  </head><body>
- <div class="header"><h1>${name}</h1><p>姓名: ______________ 日期: ${new Date().toLocaleDateString()}</p></div>
+ <div class="header"><h1>${escapeHtml(name)}</h1><p>姓名: ______________ 日期: ${new Date().toLocaleDateString()}</p></div>
  `;
-
  questions.forEach((q, idx) => {
- let content = `<div class="question-item"><p><strong>${idx + 1}. ${q.title}</strong></p>`;
+ let content = `<div class="question-item"><p><strong>${idx + 1}. ${escapeHtml(q.title)}</strong></p>`;
  if (q.questionImages && q.questionImages.length > 0) {
  q.questionImages.forEach(img => content += `<img src="${img}" class="q-img">`);
  }
  if (q.type === 'choice' && q.options.length > 0) {
  let opts = [...q.options, q.answer].sort(() => Math.random() - 0.5);
  content += `<div class="options">`;
- opts.forEach((o, i) => content += `(${String.fromCharCode(65+i)}) ${o}     `);
+ opts.forEach((o, i) => content += `(${String.fromCharCode(65+i)}) ${escapeHtml(o)}     `);
  content += `</div>`;
  } else if (q.type === 'fill') content += `<p>答: ______________</p>`;
  else content += `<p><br><br><br></p>`;
  content += `</div>`;
  docContent += content;
  });
-
  docContent += `<div class="answer-key"><div class="header"><h1>答案卷</h1></div><table border="1" style="width:100%; border-collapse:collapse; text-align:center;"><tr><th>題號</th><th>答案</th></tr>`;
- questions.forEach((q, idx) => docContent += `<tr><td>${idx + 1}</td><td>${q.answer}</td></tr>`);
+ questions.forEach((q, idx) => docContent += `<tr><td>${idx + 1}</td><td>${escapeHtml(q.answer)}</td></tr>`);
  docContent += `</table></div></body></html>`;
-
  const blob = new Blob([docContent], {type: 'application/msword'});
  const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `${name}.doc`; link.click();
  showToast("試卷生成成功！");
@@ -592,7 +733,6 @@ if (mode === 'interactive') {
  b.type="button";
  b.className="math-key";
  b.innerText=s;
- // Prevent clicking the button from stealing focus from the active input/textarea
  b.onmousedown=(e)=>{ e.preventDefault(); };
  b.onclick=()=>insertMath(s);
  con.appendChild(b);
@@ -695,7 +835,7 @@ if (mode === 'interactive') {
  let typeLabel = item.type === 'fill' ? "填充題" : (item.type === 'essay' ? "應用題" : "選擇題");
  let stars = '⭐'.repeat(item.importance || 0);
  let bgImg = item.questionImages && item.questionImages.length > 0 ? item.questionImages[0] : '';
- el.innerHTML = `<div class="metro-tile-bg-img" style="${bgImg ? `background-image: url('${bgImg}')` : ''}"></div><span class="type-badge">${typeLabel}</span><div class="metro-content pointer-events-none text-shadow"><span class="category-badge">${item.category}</span><div class="question-text">${item.title}</div></div><div class="absolute bottom-4 right-4 text-xs font-mono text-yellow-400 opacity-90">${stars}</div>`;
+ el.innerHTML = `<div class="metro-tile-bg-img" style="${bgImg ? `background-image: url('${bgImg}')` : ''}"></div><span class="type-badge">${typeLabel}</span><div class="metro-content pointer-events-none text-shadow"><span class="category-badge">${escapeHtml(item.category)}</span><div class="question-text">${escapeHtml(item.title)}</div></div><div class="absolute bottom-4 right-4 text-xs font-mono text-yellow-400 opacity-90">${stars}</div>`;
  grid.appendChild(el);
  });
  }
@@ -707,8 +847,7 @@ if (mode === 'interactive') {
  document.getElementById('detailCategory').innerText = item.category;
  document.getElementById('detailType').innerText = item.type === 'fill' ? "填充題" : (item.type === 'essay' ? "應用題" : "選擇題");
  document.getElementById('detailStars').innerText = '★'.repeat(item.importance || 3) + '☆'.repeat(5 - (item.importance || 3));
- 
-// Question Images Grid
+
  const imgCont = document.getElementById('detailImageContainer');
  imgCont.innerHTML = '';
  if(item.questionImages && item.questionImages.length > 0) {
@@ -723,8 +862,8 @@ if (mode === 'interactive') {
  const optCont = document.getElementById('detailOptionsContainer');
  if(item.type === 'choice' && item.options && item.options.length > 0) {
  optCont.classList.remove('hidden'); const list = document.getElementById('detailOptionsList');
- list.innerHTML = `<div class="p-2 bg-[#242424] rounded border border-[#333] text-green-400 font-bold"><i class="fa-solid fa-check mr-2"></i>${item.answer}</div>`;
- item.options.forEach(opt => list.innerHTML += `<div class="p-2 bg-[#242424] rounded border border-[#333] text-gray-400"><i class="fa-solid fa-xmark mr-2"></i>${opt}</div>`);
+ list.innerHTML = `<div class="p-2 bg-[#242424] rounded border border-[#333] text-green-400 font-bold"><i class="fa-solid fa-check mr-2"></i>${escapeHtml(item.answer)}</div>`;
+ item.options.forEach(opt => list.innerHTML += `<div class="p-2 bg-[#242424] rounded border border-[#333] text-gray-400"><i class="fa-solid fa-xmark mr-2"></i>${escapeHtml(opt)}</div>`);
  } else optCont.classList.add('hidden');
  document.getElementById('detailAnswer').innerText = item.answer;
  const errorDiv = document.getElementById('detailErrorReason');
@@ -741,7 +880,20 @@ if (mode === 'interactive') {
  function closeDetailModal() { document.getElementById('detailModal').classList.add('hidden'); document.body.style.overflow = 'auto'; renderGrid(); }
  function toggleDetailAnswer() { document.getElementById('detailAnswerContainer').classList.toggle('revealed'); }
  function updateDetailFamUI(val) { document.getElementById('detailFamValue').innerText = val + "%"; document.getElementById('detailFamBar').style.width = val + "%"; }
- function boostFamiliarity() { if(currentDetailId) { const idx = mistakes.findIndex(m => m.id === currentDetailId); if(idx !== -1) { mistakes[idx].familiarity = Math.min(100, mistakes[idx].familiarity + 5); saveData(); updateDetailFamUI(mistakes[idx].familiarity); addXP(5); showToast("熟悉度 +5%"); } } }
+ function boostFamiliarity() {
+ if(currentDetailId) {
+ const idx = mistakes.findIndex(m => m.id === currentDetailId);
+ if(idx !== -1) {
+ mistakes[idx].familiarity = Math.min(100, mistakes[idx].familiarity + 5);
+ mistakes[idx].updatedAt = Date.now();
+ saveData();
+ window.ehSync?.saveMistake(mistakes[idx]);
+ updateDetailFamUI(mistakes[idx].familiarity);
+ addXP(5);
+ showToast("熟悉度 +5%");
+ }
+ }
+ }
 
  // --- EDIT MODAL ---
  function setImportance(val) {
@@ -775,14 +927,11 @@ if (mode === 'interactive') {
  const m = mistakes.find(x => x.id === id);
  title.innerText = "編輯題目"; typeIn.value = m.type || 'choice'; catIn.value = m.category;
  qIn.value = m.title; aIn.value = m.answer;
- 
-// Populate individual wrong options
  const opts = m.options || [];
  wrongIn1.value = opts[0] || '';
  wrongIn2.value = opts[1] || '';
  wrongIn3.value = opts[2] || '';
- 
-errIn.value = m.errorReason || ""; setImportance(m.importance || 3);
+ errIn.value = m.errorReason || ""; setImportance(m.importance || 3);
  if(m.questionImages) tempQuestionImages = [...m.questionImages];
  if(m.answerImages) tempAnswerImages = [...m.answerImages];
  } else {
@@ -792,25 +941,23 @@ errIn.value = m.errorReason || ""; setImportance(m.importance || 3);
  errIn.value = ""; setImportance(3);
  }
  const dl = document.getElementById('categoryOptions'); const cats = [...new Set(mistakes.map(m => m.category))].sort();
- dl.innerHTML = cats.map(c => `<option value="${c}">`).join('');
- renderQuestionImagesPreview(); renderAnswerImagesPreview(); 
-document.getElementById('editModal').classList.remove('hidden'); setTimeout(toggleTypeFields, 0);
+ dl.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">`).join('');
+ renderQuestionImagesPreview(); renderAnswerImagesPreview();
+ document.getElementById('editModal').classList.remove('hidden'); setTimeout(toggleTypeFields, 0);
  }
  function closeEditModal() {
  document.getElementById('editModal').classList.add('hidden');
  document.getElementById('mathKeyboard').classList.add('hidden');
  }
- 
-function saveQuestion() {
+
+ function saveQuestion() {
  const type = document.getElementById('editTypeInput').value; const title = document.getElementById('editQuestionInput').value.trim();
  const answer = document.getElementById('editAnswerInput').value.trim(); const cat = document.getElementById('editCategoryInput').value.trim() || "未分類";
  const errorReason = document.getElementById('editErrorReasonInput').value.trim();
- 
-if(!title || !answer) { showToast("請輸入題目與答案"); return; }
- 
-// Gather independent wrong options
- let options = []; 
-if(type === 'choice') {
+ if(!title || !answer) { showToast("請輸入題目與答案"); return; }
+
+ let options = [];
+ if(type === 'choice') {
  const opt1 = document.getElementById('editWrongOption1').value.trim();
  const opt2 = document.getElementById('editWrongOption2').value.trim();
  const opt3 = document.getElementById('editWrongOption3').value.trim();
@@ -819,40 +966,65 @@ if(type === 'choice') {
  if(opt3) options.push(opt3);
  }
 
- const newData = { type, title, answer, category: cat, options, questionImages: tempQuestionImages, answerImages: tempAnswerImages, familiarity: 0, errorReason, importance: tempImportance };
- if(editingId) { const idx = mistakes.findIndex(x => x.id === editingId); if(idx !== -1) { newData.familiarity = mistakes[idx].familiarity; mistakes[idx] = { ...mistakes[idx], ...newData }; } }
- else { mistakes.push({ id: Date.now(), ...newData }); updateTaskProgress('add'); }
- saveData(); renderGrid(); updateSidebarCategories(); closeEditModal(); showToast(editingId ? "更新成功" : "新增成功");
+ const newData = {
+ type, title, answer, category: cat, options,
+ questionImages: tempQuestionImages, answerImages: tempAnswerImages,
+ familiarity: 0, errorReason, importance: tempImportance, updatedAt: Date.now()
+ };
+ let savedItem = null;
+ if(editingId) {
+ const idx = mistakes.findIndex(x => x.id === editingId);
+ if(idx !== -1) {
+ newData.familiarity = mistakes[idx].familiarity;
+ mistakes[idx] = { ...mistakes[idx], ...newData };
+ savedItem = mistakes[idx];
  }
- 
-// --- MULTI-IMAGE HANDLERS ---
- function handleQuestionImagesUpload(input) { processImages(input, tempQuestionImages, renderQuestionImagesPreview); }
- function handleAnswerImagesUpload(input) { processImages(input, tempAnswerImages, renderAnswerImagesPreview); }
- 
-function processImages(input, array, renderFn) {
- if (input.files.length > 0) { Array.from(input.files).forEach(file => { const r = new FileReader(); r.onload = (e) => { const img = new Image(); img.src = e.target.result; img.onload = () => { const cvs = document.createElement('canvas'); const ctx = cvs.getContext('2d'); const maxW=600; const sc=maxW/img.width; const w=img.width>maxW?maxW:img.width; const h=img.width>maxW?img.height*sc:img.height; cvs.width=w; cvs.height=h; ctx.drawImage(img,0,0,w,h); array.push(cvs.toDataURL('image/jpeg', 0.5)); renderFn(); } }; r.readAsDataURL(file); }); }
+ } else {
+ savedItem = { id: Date.now(), ...newData };
+ mistakes.push(savedItem);
+ updateTaskProgress('add');
+ }
+ saveData();
+ if (savedItem) window.ehSync?.saveMistake(savedItem);
+ renderGrid(); updateSidebarCategories(); closeEditModal(); showToast(editingId ? "更新成功" : "新增成功");
  }
 
+ // --- MULTI-IMAGE HANDLERS ---
+ function handleQuestionImagesUpload(input) { processImages(input, tempQuestionImages, renderQuestionImagesPreview); }
+ function handleAnswerImagesUpload(input) { processImages(input, tempAnswerImages, renderAnswerImagesPreview); }
+ function processImages(input, array, renderFn) {
+ if (input.files.length > 0) { Array.from(input.files).forEach(file => { const r = new FileReader(); r.onload = (e) => { const img = new Image(); img.src = e.target.result; img.onload = () => { const cvs = document.createElement('canvas'); const ctx = cvs.getContext('2d'); const maxW=600; const sc=maxW/img.width; const w=img.width>maxW?maxW:img.width; const h=img.width>maxW?img.height*sc:img.height; cvs.width=w; cvs.height=h; ctx.drawImage(img,0,0,w,h); array.push(cvs.toDataURL('image/jpeg', 0.5)); renderFn(); } }; r.readAsDataURL(file); }); }
+ }
  function renderQuestionImagesPreview() { const area = document.getElementById('questionImagesPreviewArea'); if(!area) return; area.innerHTML = ''; tempQuestionImages.forEach((src, idx) => { area.innerHTML += `<div class="relative h-20 w-20 rounded-lg overflow-hidden border border-[#444] group"><img src="${src}" class="w-full h-full object-cover"><button onclick="removeQuestionImage(${idx})" class="absolute top-0 right-0 bg-red-600 text-white w-5 h-5 flex items-center justify-center rounded-bl-lg opacity-0 group-hover:opacity-100 transition"><i class="fa-solid fa-xmark text-xs"></i></button></div>`; }); if(tempQuestionImages.length > 0) area.classList.remove('hidden'); else area.classList.add('hidden'); }
  function renderAnswerImagesPreview() { const area = document.getElementById('answerImagesPreviewArea'); if(!area) return; area.innerHTML = ''; tempAnswerImages.forEach((src, idx) => { area.innerHTML += `<div class="relative h-20 w-20 rounded-lg overflow-hidden border border-[#444] group"><img src="${src}" class="w-full h-full object-cover"><button onclick="removeAnswerImage(${idx})" class="absolute top-0 right-0 bg-red-600 text-white w-5 h-5 flex items-center justify-center rounded-bl-lg opacity-0 group-hover:opacity-100 transition"><i class="fa-solid fa-xmark text-xs"></i></button></div>`; }); }
- 
-function removeQuestionImage(idx) { tempQuestionImages.splice(idx, 1); renderQuestionImagesPreview(); }
+ function removeQuestionImage(idx) { tempQuestionImages.splice(idx, 1); renderQuestionImagesPreview(); }
  function removeAnswerImage(idx) { tempAnswerImages.splice(idx, 1); renderAnswerImagesPreview(); }
- 
-// --- FIXED clearImage() TO PREVENT null POINTER EXCEPTION ---
- function clearImage() { 
-tempQuestionImages = []; 
-tempAnswerImages = []; 
-const qInput = document.getElementById('editQuestionImagesInput');
+ function clearImage() {
+ tempQuestionImages = [];
+ tempAnswerImages = [];
+ const qInput = document.getElementById('editQuestionImagesInput');
  if (qInput) qInput.value = '';
  const aInput = document.getElementById('editAnswerImagesInput');
  if (aInput) aInput.value = '';
- renderQuestionImagesPreview(); 
-renderAnswerImagesPreview();
+ renderQuestionImagesPreview();
+ renderAnswerImagesPreview();
  }
 
- function deleteMistake(id) { mistakes = mistakes.filter(m => m.id !== id); saveData(); renderGrid(); updateSidebarCategories(); showToast("已刪除"); }
- function clearMistakes() { if(confirm("確定清空？")) { mistakes = []; saveData(); renderGrid(); updateSidebarCategories(); showToast("已清空"); } }
+ function deleteMistake(id) {
+ mistakes = mistakes.filter(m => m.id !== id);
+ saveData();
+ window.ehSync?.deleteMistake(id);
+ renderGrid(); updateSidebarCategories(); showToast("已刪除");
+ }
+ function clearMistakes() {
+ if(confirm("確定清空？（登入狀態下也會同步刪除雲端題目）")) {
+ const ids = mistakes.map(m => m.id);
+ mistakes = [];
+ saveData();
+ if (ids.length > 0) window.ehSync?.deleteMistakesBatch(ids);
+ renderGrid(); updateSidebarCategories(); showToast("已清空");
+ }
+ }
 
  // --- QUIZ LOGIC ---
  function closeReview() { document.getElementById('reviewModal').classList.add('hidden'); document.getElementById('whiteboard').classList.add('hidden'); document.getElementById('mathKeyboard').classList.add('hidden'); renderGrid(); }
@@ -870,10 +1042,9 @@ renderAnswerImagesPreview();
  imgC.classList.remove('hidden');
  currentQ.questionImages.forEach(src => imgC.innerHTML += `<img src="${src}" class="h-full rounded-lg object-contain">`);
  } else imgC.classList.add('hidden');
- 
-document.getElementById('feedbackOverlay').classList.add('hidden'); document.getElementById('feedbackXP').classList.add('hidden');
- 
-document.getElementById('quizOptionsGrid').classList.add('hidden');
+
+ document.getElementById('feedbackOverlay').classList.add('hidden'); document.getElementById('feedbackXP').classList.add('hidden');
+ document.getElementById('quizOptionsGrid').classList.add('hidden');
  document.getElementById('quizTextInput').classList.add('hidden');
  document.getElementById('quizEssayControls').classList.add('hidden');
  document.getElementById('essayAnswerArea').classList.add('hidden');
@@ -905,7 +1076,6 @@ document.getElementById('quizOptionsGrid').classList.add('hidden');
  function gradeEssay(isCorrect) { processAnswer(isCorrect); }
  function processAnswer(isCorrect) {
  updateFamOnResult(isCorrect);
- const ov = document.getElementById('feedbackOverlay');
  if(isCorrect) { audioCorrect.play().catch(()=>{}); addXP(10); showFeedback(true, "答對了！", "熟悉度 UP!"); document.getElementById('feedbackXP').classList.remove('hidden'); }
  else { audioWrong.play().catch(()=>{}); showFeedback(false, "答錯了", `正確答案: ${currentQ.answer}`); }
  }
@@ -923,7 +1093,9 @@ document.getElementById('quizOptionsGrid').classList.add('hidden');
  if(idx !== -1) {
  if(isCorrect) mistakes[idx].familiarity = Math.min(100, mistakes[idx].familiarity + 15);
  else mistakes[idx].familiarity = Math.max(0, mistakes[idx].familiarity - 20);
+ mistakes[idx].updatedAt = Date.now();
  saveData();
+ window.ehSync?.saveMistake(mistakes[idx]);
  }
  }
  function showFeedback(success, title, msg) {
@@ -936,17 +1108,133 @@ document.getElementById('quizOptionsGrid').classList.add('hidden');
  // --- UTILS ---
  function saveData() { localStorage.setItem('vb_mistakes', JSON.stringify(mistakes)); }
  function showToast(msg) { const t = document.getElementById('toast'); document.getElementById('toastMsg').innerText = msg; t.classList.remove('opacity-0', 'translate-y-4'); setTimeout(() => t.classList.add('opacity-0', 'translate-y-4'), 3000); }
- function updateUserUI() { document.getElementById('sidebarUserName').innerText = userName; const src = userAvatar || `https://ui-avatars.com/api/?name=${userName}&background=3b82f6&color=fff`; document.getElementById('sidebarAvatar').src = src; document.getElementById('setupAvatarPreview').src = src; document.getElementById('setupNameInput').value = userName; if(cloudLink) document.getElementById('setupCloudLink').value = cloudLink; updateGamificationUI(); }
- function renameCurrentCategory() { if(currentFilter==='all') return; const n = prompt("新名稱:", currentFilter); if(n && n!==currentFilter) { mistakes.forEach(m=>{if(m.category===currentFilter)m.category=n;}); saveData(); currentFilter=n; renderGrid(); updateSidebarCategories(); } }
- function deleteCurrentCategory() { if(currentFilter==='all') return; if(confirm("刪除此分類？")) { mistakes = mistakes.filter(m=>m.category!==currentFilter); saveData(); currentFilter='all'; renderGrid(); updateSidebarCategories(); } }
+ function updateUserUI() { document.getElementById('sidebarUserName').innerText = userName; const src = userAvatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(userName)}&background=3b82f6&color=fff`; document.getElementById('sidebarAvatar').src = src; document.getElementById('setupAvatarPreview').src = src; document.getElementById('setupNameInput').value = userName; document.getElementById('setupCloudLink').value = cloudLink || ''; updateGamificationUI(); }
+ function renameCurrentCategory() {
+ if(currentFilter==='all') return;
+ const n = prompt("新名稱:", currentFilter);
+ if(n && n!==currentFilter) {
+ const changed = [];
+ const now = Date.now();
+ mistakes.forEach(m=>{
+ if(m.category===currentFilter){ m.category=n; m.updatedAt=now; changed.push(m); }
+ });
+ saveData();
+ if (changed.length > 0) window.ehSync?.saveMistakesBatch(changed);
+ currentFilter=n; renderGrid(); updateSidebarCategories();
+ }
+ }
+ function deleteCurrentCategory() {
+ if(currentFilter==='all') return;
+ if(confirm("刪除此分類？")) {
+ const removedIds = mistakes.filter(m=>m.category===currentFilter).map(m=>m.id);
+ mistakes = mistakes.filter(m=>m.category!==currentFilter);
+ saveData();
+ if (removedIds.length > 0) window.ehSync?.deleteMistakesBatch(removedIds);
+ currentFilter='all'; renderGrid(); updateSidebarCategories();
+ }
+ }
  function exportJson() { if(mistakes.length===0) return showToast("無資料"); const name=prompt("請輸入備份檔名:","EHNote_Backup"); if(!name)return; const blob = new Blob([JSON.stringify(mistakes,null,2)], {type:'application/json'}); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `${name}.json`; link.click(); }
- function handleJsonFile(input) { const file = input.files[0]; if(!file) return; const reader = new FileReader(); reader.onload = (e) => { try { const d = JSON.parse(e.target.result); if(Array.isArray(d)) { d.forEach(m => mistakes.push({ id: Date.now()+Math.random(), type: m.type||'choice', title: m.title||m.word, answer: m.answer||m.meaning, category: m.category||'匯入', options: m.options||[], questionImages: m.questionImages||(m.image?[m.image]:[]), answerImages: m.answerImages||[], familiarity: m.familiarity||0, errorReason: m.errorReason||"", importance: m.importance||3 })); saveData(); renderGrid(); updateSidebarCategories(); showToast("匯入成功"); } } catch(err) { showToast("格式錯誤"); } input.value=''; }; reader.readAsText(file); }
- function exportToWord() { if(mistakes.length===0) return showToast("無資料"); const name=prompt("請輸入講義檔名:","EHNote_Review"); if(!name)return; let html=`<h1>錯題本</h1><table border="1" style="border-collapse:collapse;width:100%"><tr><th>題目</th><th>答案</th><th>筆記</th></tr>`; mistakes.forEach(m => html += `<tr><td>${m.title}</td><td>${m.answer}</td><td>${m.errorReason||""}</td></tr>`); html += `</table>`; const blob = new Blob([`<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word'><head><meta charset='utf-8'></head><body>${html}</body></html>`], {type:'application/msword'}); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `${name}.doc`; link.click(); }
+ function handleJsonFile(input) {
+ const file = input.files[0]; if(!file) return;
+ const reader = new FileReader();
+ reader.onload = (e) => {
+ try {
+ const d = JSON.parse(e.target.result);
+ if(Array.isArray(d)) {
+ const added = [];
+ const now = Date.now();
+ d.forEach(m => {
+ const item = {
+ id: Date.now()+Math.random(), type: m.type||'choice', title: m.title||m.word, answer: m.answer||m.meaning,
+ category: m.category||'匯入', options: m.options||[], questionImages: m.questionImages||(m.image?[m.image]:[]),
+ answerImages: m.answerImages||[], familiarity: m.familiarity||0, errorReason: m.errorReason||"",
+ importance: m.importance||3, updatedAt: now
+ };
+ mistakes.push(item);
+ added.push(item);
+ });
+ saveData();
+ if (added.length > 0) window.ehSync?.saveMistakesBatch(added);
+ renderGrid(); updateSidebarCategories(); showToast("匯入成功");
+ }
+ } catch(err) { showToast("格式錯誤"); }
+ input.value='';
+ };
+ reader.readAsText(file);
+ }
+ function exportToWord() { if(mistakes.length===0) return showToast("無資料"); const name=prompt("請輸入講義檔名:","EHNote_Review"); if(!name)return; let html=`<h1>錯題本</h1><table border="1" style="border-collapse:collapse;width:100%"><tr><th>題目</th><th>答案</th><th>筆記</th></tr>`; mistakes.forEach(m => html += `<tr><td>${escapeHtml(m.title)}</td><td>${escapeHtml(m.answer)}</td><td>${escapeHtml(m.errorReason||"")}</td></tr>`); html += `</table>`; const blob = new Blob([`<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word'><head><meta charset='utf-8'></head><body>${html}</body></html>`], {type:'application/msword'}); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `${name}.doc`; link.click(); }
  function exportSettings() { const s = { username: localStorage.getItem('vb_username'), avatar: localStorage.getItem('vb_user_avatar'), cloudLink: localStorage.getItem('vb_cloud_link'), stats: JSON.parse(localStorage.getItem('vb_stats') || '{}'), mistakes: mistakes }; const b = new Blob([JSON.stringify(s, null, 2)], {type: 'application/json'}); const l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download = `EHNote_FullBackup_${new Date().toISOString().slice(0,10)}.json`; l.click(); showToast("完整備份匯出成功"); }
- function handleSettingsImport(input) { const f = input.files[0]; if (!f) return; const r = new FileReader(); r.onload = (e) => { try { const d = JSON.parse(e.target.result); if (d.username) { userName = d.username; localStorage.setItem('vb_username', userName); } if (d.avatar) { userAvatar = d.avatar; localStorage.setItem('vb_user_avatar', userAvatar); } if (d.cloudLink) { cloudLink = d.cloudLink; localStorage.setItem('vb_cloud_link', cloudLink); } if (d.stats) { userStats = d.stats; localStorage.setItem('vb_stats', JSON.stringify(userStats)); } if (d.mistakes && Array.isArray(d.mistakes)) { let addedCount = 0; const currentIds = new Set(mistakes.map(m => m.id)); d.mistakes.forEach(m => { if (!currentIds.has(m.id)) { mistakes.push(m); addedCount++; } }); if(addedCount > 0) { saveData(); renderGrid(); updateSidebarCategories(); showToast(`設定匯入成功，並新增 ${addedCount} 題`); } else { showToast("設定匯入成功 (無新錯題)"); } } else { showToast("設定匯入成功"); } updateUserUI(); document.getElementById('setupNameInput').value = userName; if(userAvatar) document.getElementById('setupAvatarPreview').src = userAvatar; if(cloudLink) document.getElementById('setupCloudLink').value = cloudLink; } catch (err) { console.error(err); showToast("設定檔格式錯誤"); } input.value = ''; }; r.readAsText(f); }
- function handleAvatarUpload(input, type) { if (input.files[0]) { const r = new FileReader(); r.onload = (e) => { const i = new Image(); i.src = e.target.result; i.onload = function() { const c = document.createElement('canvas'); const x = c.getContext('2d'); const s = 150; c.width = s; c.height = s; const sc = s / Math.min(i.width, i.height); const w = i.width * sc; const h = i.height * sc; x.drawImage(i, (s-w)/2, (s-h)/2, w, h); const b = c.toDataURL('image/jpeg', 0.8); userAvatar = b; localStorage.setItem('vb_user_avatar', b); updateUserUI(); } }; r.readAsDataURL(input.files[0]); } }
- function saveUserSetup() { userName = document.getElementById('setupNameInput').value || "User"; localStorage.setItem('vb_username', userName); cloudLink = document.getElementById('setupCloudLink').value.trim(); localStorage.setItem('vb_cloud_link', cloudLink); localStorage.setItem('vb_setup_complete', 'true'); document.getElementById('firstTimeModal').classList.add('hidden'); updateUserUI(); showToast("設定已儲存"); }
- function openFirstTimeModal() { document.getElementById('setupNameInput').value = userName; if(userAvatar) document.getElementById('setupAvatarPreview').src = userAvatar; if(cloudLink) document.getElementById('setupCloudLink').value = cloudLink; document.getElementById('firstTimeModal').classList.remove('hidden'); const sb = document.getElementById('sidebar'); if(sb.classList.contains('sidebar-open')) toggleSidebar(); }
+ function handleSettingsImport(input) {
+ const f = input.files[0]; if (!f) return;
+ const r = new FileReader();
+ r.onload = (e) => {
+ try {
+ const d = JSON.parse(e.target.result);
+ const now = Date.now();
+ if (d.username) { userName = d.username; localStorage.setItem('vb_username', userName); }
+ if (d.avatar) { userAvatar = d.avatar; localStorage.setItem('vb_user_avatar', userAvatar); }
+ if (d.cloudLink) { cloudLink = d.cloudLink; localStorage.setItem('vb_cloud_link', cloudLink); }
+ profileUpdatedAt = now; localStorage.setItem('vb_profile_updated_at', String(now));
+ if (d.stats) { userStats = { ...d.stats, updatedAt: now }; localStorage.setItem('vb_stats', JSON.stringify(userStats)); }
+ const added = [];
+ if (d.mistakes && Array.isArray(d.mistakes)) {
+ const currentIds = new Set(mistakes.map(m => String(m.id)));
+ d.mistakes.forEach(m => {
+ if (!currentIds.has(String(m.id))) {
+ const item = { ...m, updatedAt: Number(m.updatedAt) || now };
+ mistakes.push(item);
+ added.push(item);
+ }
+ });
+ if (added.length > 0) {
+ saveData();
+ window.ehSync?.saveMistakesBatch(added);
+ renderGrid(); updateSidebarCategories();
+ showToast(`設定匯入成功，並新增 ${added.length} 題`);
+ } else { showToast("設定匯入成功 (無新錯題)"); }
+ } else { showToast("設定匯入成功"); }
+ window.ehSync?.saveProfile();
+ updateUserUI();
+ } catch (err) { console.error(err); showToast("設定檔格式錯誤"); }
+ input.value = '';
+ };
+ r.readAsText(f);
+ }
+ function handleAvatarUpload(input, type) {
+ if (input.files[0]) {
+ const r = new FileReader();
+ r.onload = (e) => {
+ const i = new Image(); i.src = e.target.result;
+ i.onload = function() {
+ const c = document.createElement('canvas'); const x = c.getContext('2d'); const s = 150; c.width = s; c.height = s;
+ const sc = s / Math.min(i.width, i.height); const w = i.width * sc; const h = i.height * sc;
+ x.drawImage(i, (s-w)/2, (s-h)/2, w, h);
+ const b = c.toDataURL('image/jpeg', 0.8);
+ userAvatar = b;
+ profileUpdatedAt = Date.now();
+ localStorage.setItem('vb_user_avatar', b);
+ localStorage.setItem('vb_profile_updated_at', String(profileUpdatedAt));
+ updateUserUI();
+ window.ehSync?.saveProfile();
+ }
+ };
+ r.readAsDataURL(input.files[0]);
+ }
+ }
+ function saveUserSetup() {
+ userName = document.getElementById('setupNameInput').value.trim() || "User";
+ cloudLink = document.getElementById('setupCloudLink').value.trim();
+ profileUpdatedAt = Date.now();
+ localStorage.setItem('vb_username', userName);
+ localStorage.setItem('vb_cloud_link', cloudLink);
+ localStorage.setItem('vb_profile_updated_at', String(profileUpdatedAt));
+ localStorage.setItem('vb_setup_complete', 'true');
+ document.getElementById('firstTimeModal').classList.add('hidden');
+ updateUserUI();
+ window.ehSync?.saveProfile();
+ showToast("設定已儲存");
+ }
+ function openFirstTimeModal() { document.getElementById('setupNameInput').value = userName; if(userAvatar) document.getElementById('setupAvatarPreview').src = userAvatar; document.getElementById('setupCloudLink').value = cloudLink || ''; document.getElementById('firstTimeModal').classList.remove('hidden'); const sb = document.getElementById('sidebar'); if(sb.classList.contains('sidebar-open')) toggleSidebar(); }
  function openCloudLink() { if(cloudLink) window.open(cloudLink, '_blank'); else { showToast("請先設定雲端連結"); openFirstTimeModal(); } }
  function fireConfetti() { const c = document.getElementById('confetti-canvas'); c.style.display='block'; const x = c.getContext('2d'); c.width=window.innerWidth; c.height=window.innerHeight; const p = Array.from({length:100},()=>({x:c.width/2,y:c.height/2,vx:(Math.random()-.5)*15,vy:(Math.random()-.5)*15-5,c:`hsl(${Math.random()*360},100%,50%)`,l:100})); (function a(){x.clearRect(0,0,c.width,c.height);let f=false;p.forEach(k=>{if(k.l>0){f=true;k.x+=k.vx;k.y+=k.vy;k.vy+=.2;k.l--;x.fillStyle=k.c;x.fillRect(k.x,k.y,6,6)}});if(f)requestAnimationFrame(a);else c.style.display='none';})(); }
 
@@ -958,6 +1246,343 @@ document.getElementById('quizOptionsGrid').classList.add('hidden');
  });
  });
  }
+ </script>
+
+ <!-- FIREBASE SYNC MODULE -->
+ <script type="module">
+ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+ import {
+ getAuth,
+ onAuthStateChanged,
+ GoogleAuthProvider,
+ signInWithPopup,
+ signInWithEmailAndPassword,
+ createUserWithEmailAndPassword,
+ signOut
+ } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+ import {
+ getFirestore,
+ doc,
+ getDoc,
+ setDoc,
+ deleteDoc,
+ collection,
+ getDocs,
+ writeBatch
+ } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+ const firebaseConfig = {
+ apiKey: "AIzaSyBu5OwZp8-Bh6HayKPIx7gRp_KLXl_bxrk",
+ authDomain: "ehnote-36b85.firebaseapp.com",
+ projectId: "ehnote-36b85",
+ storageBucket: "ehnote-36b85.firebasestorage.app",
+ messagingSenderId: "447973495676",
+ appId: "1:447973495676:web:0c7aaf8e753cfe8c0a4af9"
+ };
+
+ const app = initializeApp(firebaseConfig);
+ const auth = getAuth(app);
+ const db = getFirestore(app);
+ const googleProvider = new GoogleAuthProvider();
+
+ let currentUser = null;
+ const MAX_DOC_BYTES = 950000;
+
+ function getDocId(id) {
+ return String(id).replace(/\//g, '_');
+ }
+
+ function formatTimeNow() {
+ return new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false });
+ }
+
+ function isTooLarge(obj) {
+ try {
+ return new Blob([JSON.stringify(obj)]).size > MAX_DOC_BYTES;
+ } catch {
+ return false;
+ }
+ }
+
+ function mapAuthError(err) {
+ const code = err?.code || '';
+ if (code === 'auth/unauthorized-domain') return '此網域尚未加入 Firebase 授權網域（Authorized domains）';
+ if (code === 'auth/operation-not-allowed') return '請先在 Firebase Authentication 啟用此登入方式';
+ if (code === 'auth/popup-blocked') return '彈出視窗被瀏覽器封鎖，請允許彈出視窗或改用 Email 登入';
+ if (code === 'auth/popup-closed-by-user') return '已取消登入';
+ if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') return '帳號或密碼錯誤';
+ if (code === 'auth/email-already-in-use') return '此 Email 已經註冊過，請直接點擊「登入」';
+ if (code === 'auth/weak-password') return '密碼長度至少需要 6 個字元';
+ if (code === 'auth/invalid-email') return 'Email 格式不正確';
+ return `操作失敗：${err?.message || code}`;
+ }
+
+ function mapFirestoreError(err) {
+ const code = err?.code || '';
+ if (code === 'permission-denied') return 'Firestore 權限不足，請確認安全規則已發布';
+ return `雲端同步失敗：${err?.message || code}`;
+ }
+
+ function setSynced(email) {
+ window.EHNoteApp.setSyncUI({ status: 'synced', text: `已同步 ${formatTimeNow()}`, email });
+ }
+
+ function setError(email, err, showToastMsg = true) {
+ window.EHNoteApp.setSyncUI({ status: 'error', text: '同步失敗', email });
+ if (showToastMsg) window.EHNoteApp.showToast(mapFirestoreError(err));
+ console.error(err);
+ }
+
+ async function commitBatchOps(ops) {
+ const CHUNK = 400;
+ for (let i = 0; i < ops.length; i += CHUNK) {
+ const batch = writeBatch(db);
+ ops.slice(i, i + CHUNK).forEach(op => op(batch));
+ await batch.commit();
+ }
+ }
+
+ function mergeStats(localStats, cloudStats) {
+ if (!cloudStats) return localStats;
+ const lt = Number(localStats?.updatedAt) || 0;
+ const ct = Number(cloudStats?.updatedAt) || 0;
+ if (ct > lt) return cloudStats;
+ if (lt > ct) return localStats;
+ const lScore = (Number(localStats?.level) || 1) * 100000 + (Number(localStats?.xp) || 0);
+ const cScore = (Number(cloudStats?.level) || 1) * 100000 + (Number(cloudStats?.xp) || 0);
+ return cScore >= lScore ? cloudStats : localStats;
+ }
+
+ async function fullSync(user, showDoneToast = false) {
+ if (!user) return;
+ window.EHNoteApp.setSyncUI({ status: 'syncing', text: '同步中...', email: user.email || user.displayName || '已登入' });
+ try {
+ const local = window.EHNoteApp.getState();
+ const userRef = doc(db, 'users', user.uid);
+ const mistakesCol = collection(db, 'users', user.uid, 'mistakes');
+
+ const [userSnap, mistakesSnap] = await Promise.all([getDoc(userRef), getDocs(mistakesCol)]);
+ const cloudProfile = userSnap.exists() ? userSnap.data() : null;
+ const cloudMistakes = [];
+ mistakesSnap.forEach(d => {
+ const data = d.data();
+ cloudMistakes.push({ ...data, id: data.id ?? d.id, updatedAt: Number(data.updatedAt) || 0 });
+ });
+
+ // Merge mistakes (keep newest per ID; upload local-only or newer items)
+ const mergedMap = new Map();
+ const toUpload = [];
+ const cloudMap = new Map(cloudMistakes.map(m => [String(m.id), m]));
+ const localMap = new Map((local.mistakes || []).map(m => [String(m.id), m]));
+
+ for (const [id, lm] of localMap.entries()) {
+ if (!cloudMap.has(id)) {
+ mergedMap.set(id, lm);
+ toUpload.push(lm);
+ } else {
+ const cm = cloudMap.get(id);
+ if ((Number(lm.updatedAt) || 0) > (Number(cm.updatedAt) || 0)) {
+ mergedMap.set(id, lm);
+ toUpload.push(lm);
+ } else {
+ mergedMap.set(id, cm);
+ }
+ }
+ }
+ for (const [id, cm] of cloudMap.entries()) {
+ if (!mergedMap.has(id)) mergedMap.set(id, cm);
+ }
+ const mergedMistakes = Array.from(mergedMap.values());
+
+ // Merge profile
+ const mergedStats = mergeStats(local.userStats, cloudProfile?.stats);
+ const isDefaultName = !local.userName || local.userName === 'Guest' || local.userName === 'User';
+ const mergedName = isDefaultName
+ ? (cloudProfile?.userName || user.displayName || local.userName)
+ : ((cloudProfile?.profileUpdatedAt || 0) > local.profileUpdatedAt ? cloudProfile.userName : local.userName);
+ const mergedAvatar = local.userAvatar
+ ? ((cloudProfile?.profileUpdatedAt || 0) > local.profileUpdatedAt && cloudProfile?.userAvatar ? cloudProfile.userAvatar : local.userAvatar)
+ : (cloudProfile?.userAvatar || user.photoURL || '');
+ const mergedCloudLink = local.cloudLink
+ ? ((cloudProfile?.profileUpdatedAt || 0) > local.profileUpdatedAt && typeof cloudProfile?.cloudLink === 'string' ? cloudProfile.cloudLink : local.cloudLink)
+ : (cloudProfile?.cloudLink || '');
+ const mergedProfileUpdatedAt = Math.max(local.profileUpdatedAt || 0, Number(cloudProfile?.profileUpdatedAt) || 0);
+
+ // Save merged state locally first
+ window.EHNoteApp.applySyncedState({
+ mistakes: mergedMistakes,
+ userStats: mergedStats,
+ userName: mergedName,
+ userAvatar: mergedAvatar,
+ cloudLink: mergedCloudLink,
+ profileUpdatedAt: mergedProfileUpdatedAt
+ });
+
+ // Upload profile + local-only/newer mistakes (skip oversized docs safely)
+ let skippedCount = 0;
+ const profilePayload = {
+ userName: mergedName,
+ userAvatar: mergedAvatar,
+ cloudLink: mergedCloudLink,
+ stats: mergedStats,
+ profileUpdatedAt: mergedProfileUpdatedAt,
+ syncedAt: Date.now()
+ };
+ if (!isTooLarge(profilePayload)) {
+ await setDoc(userRef, profilePayload, { merge: true });
+ }
+
+ const ops = [];
+ toUpload.forEach(item => {
+ const payload = { ...item, updatedAt: Number(item.updatedAt) || Date.now() };
+ if (isTooLarge(payload)) {
+ skippedCount++;
+ return;
+ }
+ ops.push(batch => batch.set(doc(db, 'users', user.uid, 'mistakes', getDocId(item.id)), payload));
+ });
+ if (ops.length > 0) await commitBatchOps(ops);
+
+ setSynced(user.email || user.displayName || '已登入');
+ if (skippedCount > 0) {
+ window.EHNoteApp.showToast(`同步完成（有 ${skippedCount} 題圖片過大僅存本機）`);
+ } else if (showDoneToast) {
+ window.EHNoteApp.showToast('雲端同步完成');
+ }
+ } catch (err) {
+ setError(user.email || user.displayName || '已登入', err);
+ }
+ }
+
+ onAuthStateChanged(auth, async (user) => {
+ currentUser = user;
+ if (user) {
+ window.EHNoteApp.closeAuthModal();
+ await fullSync(user, false);
+ } else {
+ window.EHNoteApp.setSyncUI({ status: 'offline', text: '本機模式（未登入）', email: '' });
+ }
+ });
+
+ window.ehSync = {
+ loginWithGoogle: async () => {
+ window.EHNoteApp.showAuthError('');
+ try {
+ await signInWithPopup(auth, googleProvider);
+ window.EHNoteApp.showToast('登入成功，正在同步資料...');
+ } catch (err) {
+ window.EHNoteApp.showAuthError(mapAuthError(err));
+ }
+ },
+ loginWithEmail: async () => {
+ const email = document.getElementById('authEmail').value.trim();
+ const pwd = document.getElementById('authPassword').value;
+ window.EHNoteApp.showAuthError('');
+ if (!email || !pwd) return window.EHNoteApp.showAuthError('請輸入 Email 與密碼');
+ try {
+ await signInWithEmailAndPassword(auth, email, pwd);
+ window.EHNoteApp.showToast('登入成功，正在同步資料...');
+ } catch (err) {
+ window.EHNoteApp.showAuthError(mapAuthError(err));
+ }
+ },
+ registerWithEmail: async () => {
+ const email = document.getElementById('authEmail').value.trim();
+ const pwd = document.getElementById('authPassword').value;
+ window.EHNoteApp.showAuthError('');
+ if (!email || !pwd) return window.EHNoteApp.showAuthError('請輸入 Email 與密碼');
+ try {
+ await createUserWithEmailAndPassword(auth, email, pwd);
+ window.EHNoteApp.showToast('註冊成功，已自動登入');
+ } catch (err) {
+ window.EHNoteApp.showAuthError(mapAuthError(err));
+ }
+ },
+ logout: async () => {
+ try {
+ await signOut(auth);
+ window.EHNoteApp.showToast('已登出（本機資料仍保留）');
+ } catch (err) {
+ window.EHNoteApp.showToast(mapAuthError(err));
+ }
+ },
+ syncNow: async () => {
+ if (!currentUser) return;
+ await fullSync(currentUser, true);
+ },
+ saveProfile: async () => {
+ if (!currentUser) return;
+ try {
+ const st = window.EHNoteApp.getState();
+ const payload = {
+ userName: st.userName,
+ userAvatar: st.userAvatar,
+ cloudLink: st.cloudLink,
+ stats: st.userStats,
+ profileUpdatedAt: st.profileUpdatedAt || Date.now(),
+ syncedAt: Date.now()
+ };
+ if (isTooLarge(payload)) {
+ window.EHNoteApp.showToast('個人頭像過大，僅儲存在本機');
+ return;
+ }
+ await setDoc(doc(db, 'users', currentUser.uid), payload, { merge: true });
+ setSynced(currentUser.email || currentUser.displayName || '已登入');
+ } catch (err) {
+ setError(currentUser.email || currentUser.displayName || '已登入', err, false);
+ }
+ },
+ saveMistake: async (item) => {
+ if (!currentUser || !item) return;
+ const payload = { ...item, updatedAt: Number(item.updatedAt) || Date.now() };
+ if (isTooLarge(payload)) {
+ window.EHNoteApp.showToast('此題圖片過大無法上傳雲端，已儲存在本機');
+ return;
+ }
+ try {
+ await setDoc(doc(db, 'users', currentUser.uid, 'mistakes', getDocId(item.id)), payload);
+ setSynced(currentUser.email || currentUser.displayName || '已登入');
+ } catch (err) {
+ setError(currentUser.email || currentUser.displayName || '已登入', err);
+ }
+ },
+ saveMistakesBatch: async (items) => {
+ if (!currentUser || !items || items.length === 0) return;
+ let skipped = 0;
+ const ops = [];
+ items.forEach(item => {
+ const payload = { ...item, updatedAt: Number(item.updatedAt) || Date.now() };
+ if (isTooLarge(payload)) { skipped++; return; }
+ ops.push(batch => batch.set(doc(db, 'users', currentUser.uid, 'mistakes', getDocId(item.id)), payload));
+ });
+ try {
+ if (ops.length > 0) await commitBatchOps(ops);
+ setSynced(currentUser.email || currentUser.displayName || '已登入');
+ if (skipped > 0) window.EHNoteApp.showToast(`有 ${skipped} 題圖片過大僅存本機`);
+ } catch (err) {
+ setError(currentUser.email || currentUser.displayName || '已登入', err);
+ }
+ },
+ deleteMistake: async (id) => {
+ if (!currentUser) return;
+ try {
+ await deleteDoc(doc(db, 'users', currentUser.uid, 'mistakes', getDocId(id)));
+ setSynced(currentUser.email || currentUser.displayName || '已登入');
+ } catch (err) {
+ setError(currentUser.email || currentUser.displayName || '已登入', err);
+ }
+ },
+ deleteMistakesBatch: async (ids) => {
+ if (!currentUser || !ids || ids.length === 0) return;
+ try {
+ const ops = ids.map(id => batch => batch.delete(doc(db, 'users', currentUser.uid, 'mistakes', getDocId(id))));
+ await commitBatchOps(ops);
+ setSynced(currentUser.email || currentUser.displayName || '已登入');
+ } catch (err) {
+ setError(currentUser.email || currentUser.displayName || '已登入', err);
+ }
+ }
+ };
  </script>
 </body>
 </html>
